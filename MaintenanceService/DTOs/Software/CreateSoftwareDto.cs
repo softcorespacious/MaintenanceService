@@ -14,15 +14,15 @@ public sealed class CreateSoftwareDto : IValidatableObject
     [Required]
     public string SoftwareName { get; set; } = null!;
 
-    [Required]
-    [MaintenanceService.Validation.AllowedValues(new[]
-    {
-        MaintenanceConstants.LabNames.LabA,
-        MaintenanceConstants.LabNames.LabB,
-        MaintenanceConstants.LabNames.LabC,
-        MaintenanceConstants.LabNames.LabD,
-        MaintenanceConstants.LabNames.ServerRoom,
-    })]
+    // [Required]
+    // [MaintenanceService.Validation.AllowedValues(new[]
+    // {
+    //     MaintenanceConstants.LabNames.LabA,
+    //     MaintenanceConstants.LabNames.LabB,
+    //     MaintenanceConstants.LabNames.LabC,
+    //     MaintenanceConstants.LabNames.LabD,
+    //     MaintenanceConstants.LabNames.ServerRoom,
+    // })]
     public string LabName { get; set; } = null!;
 
     public string? Version { get; set; }

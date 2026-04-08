@@ -1,0 +1,16 @@
+/* Basic Reset & Global Styles */
+body, html {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.mat-typography {
+  font-family: 'Roboto', sans-serif;
+}

@@ -24,15 +24,15 @@ public sealed class CreateHardwareDto
     })]
     public string EquipmentType { get; set; } = null!;
 
-    [Required]
-    [MaintenanceService.Validation.AllowedValues(new[]
-    {
-        MaintenanceConstants.LabNames.LabA,
-        MaintenanceConstants.LabNames.LabB,
-        MaintenanceConstants.LabNames.LabC,
-        MaintenanceConstants.LabNames.LabD,
-        MaintenanceConstants.LabNames.ServerRoom,
-    })]
+    // [Required]
+    // [MaintenanceService.Validation.AllowedValues(new[]
+    // {
+    //     MaintenanceConstants.LabNames.LabA,
+    //     MaintenanceConstants.LabNames.LabB,
+    //     MaintenanceConstants.LabNames.LabC,
+    //     MaintenanceConstants.LabNames.LabD,
+    //     MaintenanceConstants.LabNames.ServerRoom,
+    // })]
     public string LabName { get; set; } = null!;
 
     public string? Brand { get; set; }

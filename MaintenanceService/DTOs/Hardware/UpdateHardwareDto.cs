@@ -21,14 +21,14 @@ public sealed class UpdateHardwareDto
     })]
     public string? EquipmentType { get; set; }
 
-    [MaintenanceService.Validation.AllowedValues(new[]
-    {
-        MaintenanceConstants.LabNames.LabA,
-        MaintenanceConstants.LabNames.LabB,
-        MaintenanceConstants.LabNames.LabC,
-        MaintenanceConstants.LabNames.LabD,
-        MaintenanceConstants.LabNames.ServerRoom,
-    })]
+    // [MaintenanceService.Validation.AllowedValues(new[]
+    // {
+    //     MaintenanceConstants.LabNames.LabA,
+    //     MaintenanceConstants.LabNames.LabB,
+    //     MaintenanceConstants.LabNames.LabC,
+    //     MaintenanceConstants.LabNames.LabD,
+    //     MaintenanceConstants.LabNames.ServerRoom,
+    // })]
     public string? LabName { get; set; }
 
     public string? Brand { get; set; }
