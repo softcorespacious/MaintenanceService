@@ -165,6 +165,9 @@ Sample response for **GET** `/api/software?status=Expired`:
 
 ### GET `/api/software/{id}`
 
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
+
 - **Auth/roles**: Allowed roles = `Instructor`, `TechnicalStaff`, `Admin`
 - **Path params**:
   - `id`: MongoDB ObjectId string
@@ -189,6 +192,9 @@ Sample response for **GET** `/api/software?status=Expired`:
 
 ### PUT `/api/software/{id}`
 
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
+
 - **Auth/roles**: Allowed roles = `Instructor`, `TechnicalStaff`, `Admin`
 - **Request body**: `UpdateSoftwareDto`
 - **Responses**:
@@ -199,6 +205,9 @@ Sample response for **GET** `/api/software?status=Expired`:
   - **500 Internal Server Error**
 
 ### DELETE `/api/software/{id}`
+
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
 
 - **Auth/roles**: Allowed roles = `Admin` only
 - **Behavior**: soft delete (`isDeleted=true`)
@@ -298,6 +307,9 @@ Sample response for **GET** `/api/hardware?labName=Lab%20A&status=Expiring%20Soo
 
 ### GET `/api/hardware/{id}`
 
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
+
 - **Auth/roles**: Allowed roles = `Instructor`, `TechnicalStaff`, `Admin`
 - **Responses**:
   - **200 OK**: `HardwareResponseDto`
@@ -320,6 +332,9 @@ Sample response for **GET** `/api/hardware?labName=Lab%20A&status=Expiring%20Soo
 
 ### PUT `/api/hardware/{id}`
 
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
+
 - **Auth/roles**: Allowed roles = `Instructor`, `TechnicalStaff`, `Admin`
 - **Request body**: `UpdateHardwareDto`
 - **Responses**:
@@ -331,6 +346,9 @@ Sample response for **GET** `/api/hardware?labName=Lab%20A&status=Expiring%20Soo
 
 ### DELETE `/api/hardware/{id}`
 
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
+
 - **Auth/roles**: Allowed roles = `Admin` only
 - **Behavior**: soft delete (`isDeleted=true`)
 - **Responses**:
@@ -340,6 +358,9 @@ Sample response for **GET** `/api/hardware?labName=Lab%20A&status=Expiring%20Soo
   - **500 Internal Server Error**
 
 ### PATCH `/api/hardware/{id}/condition`
+
+Note: {id} is the MongoDB ObjectId (24-character hex string) returned in the `id` field of any GET response. Example: "661f3b2a9e4b2c001f8d4e7a".
+Do not use equipmentId (e.g. "PC-LAB-A-01") as a route parameter.
 
 - **Auth/roles**: Allowed roles = `TechnicalStaff`, `Admin`
 - **Request body**:

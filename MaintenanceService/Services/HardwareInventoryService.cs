@@ -9,6 +9,7 @@ using MaintenanceService.DTOs.Hardware;
 using MaintenanceService.Models;
 using MaintenanceService.Services.Interfaces;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace MaintenanceService.Services;
@@ -30,7 +31,8 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
     /// <inheritdoc />
     public async Task<List<HardwareResponseDto>> GetAllAsync(
         string? labName,
-        string? status,
+        string? equipmentId,
+        string? condition,
         string? equipmentType,
         CancellationToken cancellationToken = default)
     {
@@ -41,6 +43,16 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
             filter &= Builders<HardwareItem>.Filter.Eq(x => x.LabName, labName);
         }
 
+        if (!string.IsNullOrWhiteSpace(equipmentId))
+        {
+            filter &= Builders<HardwareItem>.Filter.Eq(x => x.EquipmentId, equipmentId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(condition))
+        {
+            filter &= Builders<HardwareItem>.Filter.Eq(x => x.Condition, condition);
+        }
+
         if (!string.IsNullOrWhiteSpace(equipmentType))
         {
             filter &= Builders<HardwareItem>.Filter.Eq(x => x.EquipmentType, equipmentType);
@@ -48,23 +60,19 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
 
         var items = await _hardwareCollection.Find(filter).ToListAsync(cancellationToken);
 
-        var dtoList = items
+        return items
             .Select(x => HardwareResponseDto.FromModel(x, _settings.ExpiryAlertThresholdDays))
-            .ToList();
-
-        if (string.IsNullOrWhiteSpace(status))
-        {
-            return dtoList;
-        }
-
-        return dtoList
-            .Where(x => string.Equals(x.Status, status, StringComparison.Ordinal))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<HardwareResponseDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return null;
+        }
+
         var filter = Builders<HardwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<HardwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
@@ -102,6 +110,11 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
     /// <inheritdoc />
     public async Task<HardwareResponseDto?> UpdateAsync(string id, UpdateHardwareDto dto, CancellationToken cancellationToken = default)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return null;
+        }
+
         var filter = Builders<HardwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<HardwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
@@ -159,6 +172,11 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return false;
+        }
+
         var filter = Builders<HardwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<HardwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
@@ -174,6 +192,11 @@ public sealed class HardwareInventoryService : IHardwareInventoryService
     public async Task<HardwareResponseDto?> UpdateConditionAsync(string id, string condition, CancellationToken cancellationToken = default)
     {
         if (!MaintenanceConstants.Condition.All.Contains(condition))
+        {
+            return null;
+        }
+
+        if (!ObjectId.TryParse(id, out _))
         {
             return null;
         }

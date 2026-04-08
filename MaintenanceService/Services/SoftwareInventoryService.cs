@@ -8,8 +8,8 @@ using MaintenanceService.Constants;
 using MaintenanceService.DTOs.Software;
 using MaintenanceService.Models;
 using MaintenanceService.Services.Interfaces;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace MaintenanceService.Services;
@@ -21,20 +21,16 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
 {
     private readonly IMongoCollection<SoftwareItem> _softwareCollection;
     private readonly MaintenanceSettings _settings;
-    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public SoftwareInventoryService(IMongoDatabase database, IOptions<MaintenanceSettings> options, IHttpContextAccessor httpContextAccessor)
+    public SoftwareInventoryService(IMongoDatabase database, IOptions<MaintenanceSettings> options)
     {
         _settings = options.Value;
         _softwareCollection = database.GetCollection<SoftwareItem>(_settings.SoftwareCollectionName);
-        _httpContextAccessor = httpContextAccessor;
     }
 
     /// <inheritdoc />
-    public async Task<List<SoftwareResponseDto>> GetAllAsync(string? labName, string? status, CancellationToken cancellationToken = default)
+    public async Task<List<SoftwareResponseDto>> GetAllAsync(string? labName, string? softwareName, CancellationToken cancellationToken = default)
     {
-        var role = GetUserRole();
-
         var filter = Builders<SoftwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
         if (!string.IsNullOrWhiteSpace(labName))
@@ -42,26 +38,25 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
             filter &= Builders<SoftwareItem>.Filter.Eq(x => x.LabName, labName);
         }
 
-        var items = await _softwareCollection.Find(filter).ToListAsync(cancellationToken);
-
-        var dtoList = items
-            .Select(x => SoftwareResponseDto.FromModel(x, role, _settings.ExpiryAlertThresholdDays))
-            .ToList();
-
-        if (string.IsNullOrWhiteSpace(status))
+        if (!string.IsNullOrWhiteSpace(softwareName))
         {
-            return dtoList;
+            filter &= Builders<SoftwareItem>.Filter.Regex(x => x.SoftwareName, new BsonRegularExpression(softwareName, "i"));
         }
 
-        return dtoList
-            .Where(x => string.Equals(x.Status, status, StringComparison.Ordinal))
+        var items = await _softwareCollection.Find(filter).ToListAsync(cancellationToken);
+
+        return items
+            .Select(x => SoftwareResponseDto.FromModel(x, _settings.ExpiryAlertThresholdDays))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<SoftwareResponseDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
-        var role = GetUserRole();
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return null;
+        }
 
         var filter = Builders<SoftwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<SoftwareItem>.Filter.Eq(x => x.IsDeleted, false);
@@ -69,14 +64,13 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
         var item = await _softwareCollection.Find(filter).FirstOrDefaultAsync(cancellationToken);
         return item is null
             ? null
-            : SoftwareResponseDto.FromModel(item, role, _settings.ExpiryAlertThresholdDays);
+            : SoftwareResponseDto.FromModel(item, _settings.ExpiryAlertThresholdDays);
     }
 
     /// <inheritdoc />
     public async Task<SoftwareResponseDto> CreateAsync(CreateSoftwareDto dto, string userId, CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
-        var role = GetUserRole();
 
         var item = new SoftwareItem
         {
@@ -94,12 +88,17 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
         };
 
         await _softwareCollection.InsertOneAsync(item, cancellationToken: cancellationToken);
-        return SoftwareResponseDto.FromModel(item, role, _settings.ExpiryAlertThresholdDays);
+        return SoftwareResponseDto.FromModel(item, _settings.ExpiryAlertThresholdDays);
     }
 
     /// <inheritdoc />
     public async Task<SoftwareResponseDto?> UpdateAsync(string id, UpdateSoftwareDto dto, CancellationToken cancellationToken = default)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return null;
+        }
+
         var filter = Builders<SoftwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<SoftwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
@@ -146,12 +145,17 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
         var updated = await _softwareCollection.FindOneAndUpdateAsync(filter, update, options, cancellationToken);
         return updated is null
             ? null
-            : SoftwareResponseDto.FromModel(updated, GetUserRole(), _settings.ExpiryAlertThresholdDays);
+            : SoftwareResponseDto.FromModel(updated, _settings.ExpiryAlertThresholdDays);
     }
 
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return false;
+        }
+
         var filter = Builders<SoftwareItem>.Filter.Eq(x => x.Id, id)
             & Builders<SoftwareItem>.Filter.Eq(x => x.IsDeleted, false);
 
@@ -176,12 +180,5 @@ public sealed class SoftwareInventoryService : ISoftwareInventoryService
         return await _softwareCollection.Find(filter).ToListAsync(cancellationToken);
     }
 
-    private string GetUserRole()
-    {
-        var context = _httpContextAccessor.HttpContext;
-        return context?.Request.Headers.TryGetValue(MaintenanceConstants.Api.Headers.UserRole, out var values) == true
-            ? values.FirstOrDefault() ?? string.Empty
-            : string.Empty;
-    }
 }
 

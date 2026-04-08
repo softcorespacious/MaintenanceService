@@ -2,12 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MaintenanceService.Configuration;
 using MaintenanceService.Constants;
 using MaintenanceService.DTOs.Software;
 using MaintenanceService.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace MaintenanceService.Controllers;
 
@@ -19,12 +17,10 @@ namespace MaintenanceService.Controllers;
 public sealed class SoftwareInventoryController : ControllerBase
 {
     private readonly ISoftwareInventoryService _softwareService;
-    private readonly MaintenanceSettings _settings;
 
-    public SoftwareInventoryController(ISoftwareInventoryService softwareService, IOptions<MaintenanceSettings> options)
+    public SoftwareInventoryController(ISoftwareInventoryService softwareService)
     {
         _softwareService = softwareService;
-        _settings = options.Value;
     }
 
     /// <summary>
@@ -33,7 +29,7 @@ public sealed class SoftwareInventoryController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? labName,
-        [FromQuery] string? status,
+        [FromQuery] string? softwareName,
         CancellationToken cancellationToken)
     {
         if (!IsAllowed(MaintenanceConstants.Roles.Instructor, MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
@@ -42,7 +38,7 @@ public sealed class SoftwareInventoryController : ControllerBase
         }
 
         var role = GetUserRole();
-        var items = await _softwareService.GetAllAsync(labName, status, cancellationToken);
+        var items = await _softwareService.GetAllAsync(labName, softwareName, cancellationToken);
         MaskLicenseKeys(items, role);
 
         return Ok(items);
@@ -51,9 +47,12 @@ public sealed class SoftwareInventoryController : ControllerBase
     /// <summary>
     /// Returns a software inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpGet(MaintenanceConstants.Api.Routes.SoftwareById)]
     public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Instructor, MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -98,9 +97,12 @@ public sealed class SoftwareInventoryController : ControllerBase
     /// <summary>
     /// Updates an existing software inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpPut(MaintenanceConstants.Api.Routes.SoftwareById)]
     public async Task<IActionResult> Update(string id, [FromBody] UpdateSoftwareDto dto, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Instructor, MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -125,9 +127,12 @@ public sealed class SoftwareInventoryController : ControllerBase
     /// <summary>
     /// Soft-deletes a software inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpDelete(MaintenanceConstants.Api.Routes.SoftwareById)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -181,5 +186,11 @@ public sealed class SoftwareInventoryController : ControllerBase
             [MaintenanceConstants.Api.ResponseFields.Error] = MaintenanceConstants.Api.Messages.Forbidden,
         });
     }
+
+    private bool IsValidObjectId(string id) =>
+        !string.IsNullOrEmpty(id) && id.Length == 24 &&
+        id.All(c => (c >= '0' && c <= '9') ||
+                    (c >= 'a' && c <= 'f') ||
+                    (c >= 'A' && c <= 'F'));
 }
 

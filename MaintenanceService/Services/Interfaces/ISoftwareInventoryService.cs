@@ -11,7 +11,7 @@ public interface ISoftwareInventoryService
     /// <summary>
     /// Returns all software inventory items (optionally filtered).
     /// </summary>
-    Task<List<SoftwareResponseDto>> GetAllAsync(string? labName, string? status, CancellationToken cancellationToken = default);
+    Task<List<SoftwareResponseDto>> GetAllAsync(string? labName, string? softwareName, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns a software inventory item by ID, or null if not found/deleted.

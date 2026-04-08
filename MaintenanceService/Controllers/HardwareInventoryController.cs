@@ -28,7 +28,8 @@ public sealed class HardwareInventoryController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? labName,
-        [FromQuery] string? status,
+        [FromQuery] string? equipmentId,
+        [FromQuery] string? condition,
         [FromQuery] string? equipmentType,
         CancellationToken cancellationToken)
     {
@@ -37,16 +38,19 @@ public sealed class HardwareInventoryController : ControllerBase
             return ForbiddenResult();
         }
 
-        var items = await _hardwareService.GetAllAsync(labName, status, equipmentType, cancellationToken);
+        var items = await _hardwareService.GetAllAsync(labName, equipmentId, condition, equipmentType, cancellationToken);
         return Ok(items);
     }
 
     /// <summary>
     /// Returns a hardware inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpGet(MaintenanceConstants.Api.Routes.HardwareById)]
     public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Instructor, MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -80,9 +84,12 @@ public sealed class HardwareInventoryController : ControllerBase
     /// <summary>
     /// Updates an existing hardware inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpPut(MaintenanceConstants.Api.Routes.HardwareById)]
     public async Task<IActionResult> Update(string id, [FromBody] UpdateHardwareDto dto, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Instructor, MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -100,9 +107,12 @@ public sealed class HardwareInventoryController : ControllerBase
     /// <summary>
     /// Soft-deletes a hardware inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpDelete(MaintenanceConstants.Api.Routes.HardwareById)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -123,9 +133,12 @@ public sealed class HardwareInventoryController : ControllerBase
     /// <summary>
     /// Updates only the condition field of a hardware inventory item by ID.
     /// </summary>
+    /// <param name="id">MongoDB ObjectId — 24-character hex string e.g. 661f3b2a9e4b2c001f8d4e7a</param>
     [HttpPatch(MaintenanceConstants.Api.Routes.HardwareCondition)]
     public async Task<IActionResult> UpdateCondition(string id, [FromBody] UpdateConditionRequest body, CancellationToken cancellationToken)
     {
+        if (!IsValidObjectId(id))
+            return BadRequest(new { error = "Invalid ID format. Expected a 24-character hex string (MongoDB ObjectId)." });
         if (!IsAllowed(MaintenanceConstants.Roles.TechnicalStaff, MaintenanceConstants.Roles.Admin))
         {
             return ForbiddenResult();
@@ -168,5 +181,11 @@ public sealed class HardwareInventoryController : ControllerBase
         // AUTH DISABLED FOR TESTING — restore role check before final submission
         return true;
     }
+
+    private bool IsValidObjectId(string id) =>
+        !string.IsNullOrEmpty(id) && id.Length == 24 &&
+        id.All(c => (c >= '0' && c <= '9') ||
+                    (c >= 'a' && c <= 'f') ||
+                    (c >= 'A' && c <= 'F'));
 }
 

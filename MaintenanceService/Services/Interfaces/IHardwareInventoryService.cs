@@ -13,7 +13,8 @@ public interface IHardwareInventoryService
     /// </summary>
     Task<List<HardwareResponseDto>> GetAllAsync(
         string? labName,
-        string? status,
+        string? equipmentId,
+        string? condition,
         string? equipmentType,
         CancellationToken cancellationToken = default);
 
